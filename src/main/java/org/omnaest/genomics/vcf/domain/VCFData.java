@@ -67,8 +67,7 @@ public interface VCFData
              * @param sequence
              * @return
              */
-            public Stream<CodeAndPosition<NucleicAcidCode>> applyToChromosomeCodeAndPositionSequence(String chromosome,
-                                                                                                     Stream<CodeAndPosition<NucleicAcidCode>> sequence);
+            public Stream<CodeAndPosition<NucleicAcidCode>> applyToChromosomeCodeAndPositionSequence(String chromosome, Stream<CodeAndPosition<NucleicAcidCode>> sequence);
 
         }
 

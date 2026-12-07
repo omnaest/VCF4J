@@ -101,8 +101,7 @@ public class VCFParser_4_1 implements VCFParserFactory
     {
         String version = this.determineVersion(headers);
         Map<Integer, String> columnIndexToField = this.determineColumns(headers);
-        return new VCFParserFactoryWithHeader()
-        {
+        return new VCFParserFactoryWithHeader() {
             @Override
             public boolean canHandle()
             {
@@ -112,8 +111,7 @@ public class VCFParser_4_1 implements VCFParserFactory
             @Override
             public VCFParser createInstance(Stream<String> lines)
             {
-                return new VCFParser()
-                {
+                return new VCFParser() {
                     private CommentFilter commentFilter = new CommentFilter();
 
                     @Override

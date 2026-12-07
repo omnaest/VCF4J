@@ -38,15 +38,15 @@ import java.util.stream.Stream;
 
 public interface VCFParserFactory
 {
-	public interface VCFParserFactoryWithHeader
-	{
-		public boolean canHandle();
+    public interface VCFParserFactoryWithHeader
+    {
+        public boolean canHandle();
 
-		public VCFParser createInstance(Stream<String> lines);
-	}
+        public VCFParser createInstance(Stream<String> lines);
+    }
 
-	public double getVersion();
+    public double getVersion();
 
-	public VCFParserFactoryWithHeader withHeaders(List<String> headers);
+    public VCFParserFactoryWithHeader withHeaders(List<String> headers);
 
 }

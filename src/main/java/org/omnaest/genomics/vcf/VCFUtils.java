@@ -191,8 +191,7 @@ public class VCFUtils
 
     public static VCFReader read()
     {
-        return new VCFReader()
-        {
+        return new VCFReader() {
             private Reader reader;
 
             @Override
@@ -254,8 +253,7 @@ public class VCFUtils
                                                                                                                                                      "")));
                 Map<String, List<String>> comments = recordsWithComments.getSecond();
 
-                return new VCFData()
-                {
+                return new VCFData() {
                     @Override
                     public Stream<VCFRecord> getRecords()
                     {
@@ -273,8 +271,7 @@ public class VCFUtils
                     @Override
                     public VCFMetaInfo getMetaInfo()
                     {
-                        return new VCFMetaInfo()
-                        {
+                        return new VCFMetaInfo() {
                             @Override
                             public String getReference()
                             {
@@ -352,8 +349,7 @@ public class VCFUtils
                                                 });
                                             });
 
-                                return new SampleInfos()
-                                {
+                                return new SampleInfos() {
                                     @Override
                                     public Map<String, String> getSampleInfo(String id)
                                     {
@@ -434,8 +430,7 @@ public class VCFUtils
 
     public static VCFWriter write(Stream<VCFRecord> vcfData)
     {
-        return new VCFWriter()
-        {
+        return new VCFWriter() {
             @Override
             public void into(Writer writer) throws IOException
             {

@@ -47,43 +47,43 @@ import org.omnaest.utils.StreamUtils.Drainage;
 
 public class VCFParserManager
 {
-	private SortedSet<VCFParserFactory> parserFactorys = new TreeSet<>((v1, v2) -> -1 * Double.compare(v1.getVersion(), v2.getVersion()));
+    private SortedSet<VCFParserFactory> parserFactorys = new TreeSet<>((v1, v2) -> -1 * Double.compare(v1.getVersion(), v2.getVersion()));
 
-	public static class NoParserAvailableException extends RuntimeException
-	{
-		public NoParserAvailableException(List<String> headers)
-		{
-			super("No parser found matching headers: " + headers.stream()
-																.collect(Collectors.joining("\t")));
-		}
+    public static class NoParserAvailableException extends RuntimeException
+    {
+        public NoParserAvailableException(List<String> headers)
+        {
+            super("No parser found matching headers: " + headers.stream()
+                                                                .collect(Collectors.joining("\t")));
+        }
 
-		private static final long serialVersionUID = 2605840059087548331L;
-	}
+        private static final long serialVersionUID = 2605840059087548331L;
+    }
 
-	public VCFParserManager register(VCFParserFactory parserFactory)
-	{
-		this.parserFactorys.add(parserFactory);
-		return this;
-	}
+    public VCFParserManager register(VCFParserFactory parserFactory)
+    {
+        this.parserFactorys.add(parserFactory);
+        return this;
+    }
 
-	/**
-	 * @throws NoParserAvailableException
-	 *             if no version specific parser is available
-	 * @param lines
-	 * @return
-	 */
-	public VCFParser getInstance(Stream<String> lines)
-	{
-		Drainage<String> drainage = StreamUtils.drain(lines, line -> !StringUtils.startsWith(line, "#"));
+    /**
+     * @throws NoParserAvailableException
+     *             if no version specific parser is available
+     * @param lines
+     * @return
+     */
+    public VCFParser getInstance(Stream<String> lines)
+    {
+        Drainage<String> drainage = StreamUtils.drain(lines, line -> !StringUtils.startsWith(line, "#"));
 
-		List<String> headers = drainage	.getPrefetch()
-										.collect(Collectors.toList());
-		return this.parserFactorys	.stream()
-									.map(parser -> parser.withHeaders(headers))
-									.filter(parser -> parser.canHandle())
-									.findFirst()
-									.orElseThrow(() -> new NoParserAvailableException(headers))
-									.createInstance(drainage.getStreamIncludingPrefetch());
-	}
+        List<String> headers = drainage.getPrefetch()
+                                       .collect(Collectors.toList());
+        return this.parserFactorys.stream()
+                                  .map(parser -> parser.withHeaders(headers))
+                                  .filter(parser -> parser.canHandle())
+                                  .findFirst()
+                                  .orElseThrow(() -> new NoParserAvailableException(headers))
+                                  .createInstance(drainage.getStreamIncludingPrefetch());
+    }
 
 }

@@ -60,8 +60,8 @@ import org.omnaest.utils.StreamUtils;
  */
 public class VCFRecord
 {
-    public static final String SEMICOLON = ";";
-    public static final String DOT       = ".";
+    public static final String  SEMICOLON = ";";
+    public static final String  DOT       = ".";
 
     private String              chromosome;
     private String              position;
@@ -74,8 +74,7 @@ public class VCFRecord
     private String              format;
     private Map<String, String> sampleFields;
 
-    public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info,
-                     String format, Map<String, String> sampleFields)
+    public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info, String format, Map<String, String> sampleFields)
     {
         super();
         this.chromosome = chromosome;
@@ -332,8 +331,7 @@ public class VCFRecord
                                                                                     .collect(Collectors.toMap(entry -> entry.getKey(),
                                                                                                               entry -> parsingFunction.apply(entry.getValue())));
 
-        return new SampleFields()
-        {
+        return new SampleFields() {
 
             @Override
             public Map<String, Map<String, String>> get()
@@ -446,47 +444,9 @@ public class VCFRecord
 
     public enum AdditionalInfo
     {
-        Gene,
-        ANN,
-        LOF,
-        AA,
-        AC,
-        AF,
-        AN,
-        BQ,
-        CIGAR,
-        DB,
-        DP,
-        END,
-        H2,
-        H3,
-        MQ,
-        MQ0,
-        NS,
-        SB,
-        SOMATIC,
-        VALIDATED,
-        VE,
-        CSQ,
-        MAF,
-        MAC,
-        MA,
-        CLIN_risk_factor,
-        CLIN_benign,
-        CLIN_likely_benign,
-        CLIN_uncertain_significance,
-        CLIN_histocompatibility,
-        CLIN_not_provided,
-        CLIN_association,
-        CLIN_pathogenic,
-        CLIN_likely_pathogenic,
-        CLIN_drug_response,
-        CLIN_other,
-        CLIN_confers_sensitivity,
-        CLIN_protective,
+        Gene, ANN, LOF, AA, AC, AF, AN, BQ, CIGAR, DB, DP, END, H2, H3, MQ, MQ0, NS, SB, SOMATIC, VALIDATED, VE, CSQ, MAF, MAC, MA, CLIN_risk_factor, CLIN_benign, CLIN_likely_benign, CLIN_uncertain_significance, CLIN_histocompatibility, CLIN_not_provided, CLIN_association, CLIN_pathogenic, CLIN_likely_pathogenic, CLIN_drug_response, CLIN_other, CLIN_confers_sensitivity, CLIN_protective,
         /* dbSNP */
-        GENEINFO,
-        RS
+        GENEINFO, RS
     }
 
     public enum Annotation
@@ -499,32 +459,17 @@ public class VCFRecord
         /** Order of alleles */
         AB,
         /** Log odds of allele being real vs. due to sequencing error (in order specified by AB */
-        LOD,
-        IDL,
+        LOD, IDL,
         /** Number of reads aligned to forward strand */
         FC,
         /** Number of small deletions at this location */
         DEL,
         /** Total Read Depth in Sample */
-        DP,
-        PW,
-        MDL,
-        MDM,
-        LDR,
-        MDR,
+        DP, PW, MDL, MDM, LDR, MDR,
         /** Genotype */
-        GT,
-        AD,
-        GQ,
-        MQ0,
-        MMQS,
-        LDF,
-        QS,
-        PWR,
-        MMQ,
+        GT, AD, GQ, MQ0, MMQS, LDF, QS, PWR, MMQ,
         /** Number of small insertions at this location */
-        INS,
-        PWF
+        INS, PWF
     }
 
     public String getInfo(AdditionalInfo additionalInfo)
@@ -607,8 +552,7 @@ public class VCFRecord
                        .map(groupInfo ->
                        {
                            List<String> subInfoTokens = this.getInfoTokens(groupInfo, tokenSeparator);
-                           return new InfoTokenGroup()
-                           {
+                           return new InfoTokenGroup() {
                                @Override
                                public Optional<String> getValueAt(int index)
                                {
@@ -726,8 +670,8 @@ public class VCFRecord
     public String toString()
     {
         return "VCFRecord [chromosome=" + this.chromosome + ", position=" + this.position + ", id=" + this.id + ", reference=" + this.reference
-                + ", alternativeAlleles=" + this.alternativeAlleles + ", quality=" + this.quality + ", filter=" + this.filter + ", info=" + this.info
-                + ", format=" + this.format + ", sampleFields=" + this.sampleFields + "]";
+               + ", alternativeAlleles=" + this.alternativeAlleles + ", quality=" + this.quality + ", filter=" + this.filter + ", info=" + this.info
+               + ", format=" + this.format + ", sampleFields=" + this.sampleFields + "]";
     }
 
     public boolean hasInfo(AdditionalInfo additionalInfo)

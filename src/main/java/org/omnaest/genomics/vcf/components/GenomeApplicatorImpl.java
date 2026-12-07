@@ -42,7 +42,7 @@ import org.slf4j.LoggerFactory;
 
 public class GenomeApplicatorImpl implements GenomeApplicator
 {
-    private static final Logger LOG = LoggerFactory.getLogger(GenomeApplicatorImpl.class);
+    private static final Logger                LOG = LoggerFactory.getLogger(GenomeApplicatorImpl.class);
 
     private final Map<String, List<VCFRecord>> chromosomeToRecords;
 
@@ -109,8 +109,7 @@ public class GenomeApplicatorImpl implements GenomeApplicator
     {
         return this.chromosomeToRecords.keySet()
                                        .stream()
-                                       .map(chromosome -> new ChromosomeAndPositionReplacement()
-                                       {
+                                       .map(chromosome -> new ChromosomeAndPositionReplacement() {
                                            @Override
                                            public Map<Long, Replacements> getPositionToReplacement()
                                            {
@@ -176,8 +175,7 @@ public class GenomeApplicatorImpl implements GenomeApplicator
     @Override
     public AlleleSpecificGenomeApplicator usingAllele(int allele)
     {
-        return new AlleleSpecificGenomeApplicator()
-        {
+        return new AlleleSpecificGenomeApplicator() {
 
             @Override
             public Stream<NucleicAcidCode> applyToChromosomeSequence(String chromosome, Stream<NucleicAcidCode> sequence)
@@ -188,8 +186,7 @@ public class GenomeApplicatorImpl implements GenomeApplicator
             }
 
             @Override
-            public Stream<CodeAndPosition<NucleicAcidCode>> applyToChromosomeCodeAndPositionSequence(String chromosome,
-                                                                                                     Stream<CodeAndPosition<NucleicAcidCode>> sequence)
+            public Stream<CodeAndPosition<NucleicAcidCode>> applyToChromosomeCodeAndPositionSequence(String chromosome, Stream<CodeAndPosition<NucleicAcidCode>> sequence)
             {
                 Map<Long, Replacements> positionToReplacement = GenomeApplicatorImpl.this.getPositionToReplacementForChromosome(chromosome);
 
@@ -219,7 +216,7 @@ public class GenomeApplicatorImpl implements GenomeApplicator
                                        if (replacements.size() > 1)
                                        {
                                            LOG.warn("More than one replacement for chromosome position and allele available: " + chromosome + ":" + position
-                                                   + " ( allele " + allele + " )");
+                                                    + " ( allele " + allele + " )");
                                            LOG.warn(replacements.toString());
                                        }
 
