@@ -42,6 +42,9 @@ import org.omnaest.genomics.vcf.domain.VCFVersion;
  * Rules, per file:
  * <ul>
  * <li>The file is parsed without an exception.</li>
+ * <li>The file declares the version of its folder: its ##fileformat line says <code>VCF</code> and the folder name, for example <code>VCFv4.3</code> in the
+ * folder v4.3. There is no exception to that. The eight files <code>passed_ploidy_000.vcf</code> and <code>passed_ploidy_001.vcf</code> of the folders v4.2 to
+ * v4.5 say VCFv4.1 at their origin, and carry the version of their folder here, as <code>reference/NOTICE.md</code> states.</li>
  * <li>{@link VCFData.VCFMetaInfo#getVersion()} is the version of the folder the file lies in. The folder v4.5 gives {@link VCFVersion#V4_4}, which is the
  * documented fallback for a newer 4.x file.</li>
  * <li>The number of records is the number of lines of the file, which do not start with # and are not blank.</li>
@@ -69,22 +72,6 @@ public class VCFReferenceFilesTest
         FOLDER_TO_VERSION.put("v4.3", VCFVersion.V4_3);
         FOLDER_TO_VERSION.put("v4.4", VCFVersion.V4_4);
         FOLDER_TO_VERSION.put("v4.5", VCFVersion.V4_4);
-    }
-
-    /**
-     * Files that declare another version than the folder they lie in, by path, with the folder name of the version they declare. This is a fact about the
-     * file, not a failure of the library: all eight are copies of the same two upstream files, which say ##fileformat=VCFv4.1 although they are filed in the
-     * folder of a later version. The library reads them with the rules of the version they declare. The check below pins the declared text, so a changed file
-     * does not slip through.
-     */
-    private static final Map<String, String> DECLARES_OTHER_VERSION = new LinkedHashMap<>();
-    static
-    {
-        for (String folder : new String[] {"v4.2", "v4.3", "v4.4", "v4.5"})
-        {
-            DECLARES_OTHER_VERSION.put("vcf-validator/" + folder + "/passed_ploidy_000.vcf", "v4.1");
-            DECLARES_OTHER_VERSION.put("vcf-validator/" + folder + "/passed_ploidy_001.vcf", "v4.1");
-        }
     }
 
     /**
@@ -158,9 +145,8 @@ public class VCFReferenceFilesTest
 
     private void verify() throws IOException
     {
-        String declaredFolder = DECLARES_OTHER_VERSION.getOrDefault(this.name, this.folderVersion);
-        VCFVersion expectedVersion = FOLDER_TO_VERSION.get(declaredFolder);
-        assertTrue("No expected version for the folder " + declaredFolder, expectedVersion != null);
+        VCFVersion expectedVersion = FOLDER_TO_VERSION.get(this.folderVersion);
+        assertTrue("No expected version for the folder " + this.folderVersion, expectedVersion != null);
 
         List<String> lines = this.readLines();
         List<String> dataLines = lines.stream()
@@ -175,7 +161,7 @@ public class VCFReferenceFilesTest
                                          .map(line -> line.substring("##fileformat=".length()))
                                          .findFirst()
                                          .orElse(null);
-        assertEquals("##fileformat of " + this.name + " against its folder", "VCF" + declaredFolder, declaredFileFormat);
+        assertEquals("##fileformat of " + this.name + " against its folder", "VCF" + this.folderVersion, declaredFileFormat);
 
         VCFData vcfData;
         List<VCFRecord> records;

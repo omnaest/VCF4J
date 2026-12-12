@@ -14,7 +14,7 @@ VCF 4.1, 4.2, 4.3 and 4.4 are supported.
 
 # Reference files
 
-The tests read public reference VCF files of others (the passed files of the EMBL-EBI vcf-validator for VCF 4.1 to 4.5, and the structural variant example of hts-specs) from `src/test/resources/reference`. They are under the Apache License 2.0, unmodified; their origin, copyright and the files left out are in `src/test/resources/reference/NOTICE.md`.
+The tests read public reference VCF files of others (the passed files of the EMBL-EBI vcf-validator for VCF 4.1 to 4.5, and the structural variant example of hts-specs) from `src/test/resources/reference`. They are under the Apache License 2.0, unmodified except for the `##fileformat` line of eight files and the line endings of one; their origin, copyright, those changes and the files left out are in `src/test/resources/reference/NOTICE.md`.
 
 # Example
 ## Parsing
