@@ -4,6 +4,14 @@ Java utility for parsing the variant call format file content
 
 See [Variant Call Format Wikipedia](https://en.wikipedia.org/wiki/Variant_Call_Format)
 
+# Supported versions
+
+VCF 4.1, 4.2, 4.3 and 4.4 are supported.
+
+- Older 4.x files (like VCFv4.0) are read with the 4.1 rules, and newer 4.x files (like VCFv4.5 or VCFv4.10) with the 4.4 rules. `VCFMetaInfo.getFileFormat()` keeps the declared text, `getVersion()` returns the version whose rules were applied.
+- Files of another major version (like VCFv5.0 or VCFv3.3) are refused.
+- Values are percent decoded for 4.3 and later: `VCFRecord.parseInfo()` and the reads built on it, and `VCFRecord.parseSampleFields()`. The raw reads `getInfo()` and `getSampleFields()` return the text of the file.
+
 # Example
 ## Parsing
 

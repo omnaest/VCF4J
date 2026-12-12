@@ -133,9 +133,9 @@ public interface VCFData
         }
 
         /**
-         * ##fileformat
-         * 
-         * @return
+         * ##fileformat, the text the file declares, e.g. "VCFv4.2". Compare {@link #getVersion()}.
+         *
+         * @return the text, or null if the file has no ##fileformat line
          */
         public String getFileFormat();
 
@@ -166,6 +166,37 @@ public interface VCFData
          * @return
          */
         public SampleInfos getSampleInfos();
+
+        /**
+         * Returns the {@link VCFVersion} whose rules the file was read with, which is derived from {@link #getFileFormat()} by {@link VCFVersion#resolve(String)}.
+         * This is not always the version the file declares: a file of an older VCF 4.x like VCFv4.0 is read with the rules of {@link VCFVersion#V4_1}, and a file
+         * of a newer one like VCFv4.5 with those of {@link VCFVersion#V4_4}, including percent decoding. {@link #getFileFormat()} holds the declared text.<br>
+         * <br>
+         * Returns null only if {@link #getFileFormat()} is absent or is not a VCF 4.x format. A file read by one of the parsers of the library never has
+         * that; it can only come from a custom parser registered by {@link org.omnaest.genomics.vcf.VCFUtils#getParserManager()}.
+         *
+         * @see #getFileFormat()
+         * @return the version, or null in the case described above
+         */
+        public default VCFVersion getVersion()
+        {
+            return VCFVersion.resolve(this.getFileFormat())
+                             .orElse(null);
+        }
+
+        /**
+         * ##INFO lines by their ID, in the order of the file. If an ID is defined more than once, the later definition wins.
+         *
+         * @return an unmodifiable {@link Map}, which is never null and empty if the file has no ##INFO lines
+         */
+        public Map<String, VCFFieldDefinition> getInfoFields();
+
+        /**
+         * ##FORMAT lines by their ID, in the order of the file. If an ID is defined more than once, the later definition wins.
+         *
+         * @return an unmodifiable {@link Map}, which is never null and empty if the file has no ##FORMAT lines
+         */
+        public Map<String, VCFFieldDefinition> getFormatFields();
     }
 
     public Stream<VCFRecord> getRecords();

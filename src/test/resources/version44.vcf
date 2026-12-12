@@ -1,0 +1,16 @@
+##fileformat=VCFv4.4
+##fileDate=20260101
+##source=VCF4JTest
+##reference=GRCh38
+##contig=<ID=20,length=64444167>
+##ALT=<ID=DEL,Description="Deletion">
+##ALT=<ID=DUP:TANDEM,Description="Tandem duplication">
+##INFO=<ID=SVLEN,Number=A,Type=Integer,Description="Length of structural variant">
+##INFO=<ID=SVCLAIM,Number=A,Type=String,Description="Claim made by the structural variant call">
+##INFO=<ID=NOTE,Number=1,Type=String,Description="A free text">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	NA00001
+20	1000	sv1	G	<DEL>	.	PASS	SVLEN=50;SVCLAIM=DJ;NOTE=x%3Dy	GT	0/1
+20	2000	sv2	T	G,<DUP:TANDEM>	.	PASS	SVLEN=.,120;SVCLAIM=.,D	GT	1/2
+20	3000	.	A	T	50	PASS	NOTE=plain	GT	1/1
+20	4000	.	C	.	50	PASS	NOTE=plain	GT	0/0

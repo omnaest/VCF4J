@@ -39,7 +39,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.omnaest.genomics.vcf.components.parser.VCFParser;
 import org.omnaest.genomics.vcf.components.parser.VCFParserFactory;
 import org.omnaest.utils.StreamUtils;
@@ -74,7 +74,7 @@ public class VCFParserManager
      */
     public VCFParser getInstance(Stream<String> lines)
     {
-        Drainage<String> drainage = StreamUtils.drain(lines, line -> !StringUtils.startsWith(line, "#"));
+        Drainage<String> drainage = StreamUtils.drain(lines, line -> !Strings.CS.startsWith(line, "#"));
 
         List<String> headers = drainage.getPrefetch()
                                        .collect(Collectors.toList());

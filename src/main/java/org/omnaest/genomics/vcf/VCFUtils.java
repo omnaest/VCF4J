@@ -62,10 +62,16 @@ import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.omnaest.genomics.vcf.components.GenomeApplicatorImpl;
 import org.omnaest.genomics.vcf.components.VCFParserManager;
+import org.omnaest.genomics.vcf.components.header.VCFFieldDefinitionParser;
 import org.omnaest.genomics.vcf.components.parser.VCFParser;
 import org.omnaest.genomics.vcf.components.parser.VCFParser_4_1;
+import org.omnaest.genomics.vcf.components.parser.VCFParser_4_2;
+import org.omnaest.genomics.vcf.components.parser.VCFParser_4_3;
+import org.omnaest.genomics.vcf.components.parser.VCFParser_4_4;
 import org.omnaest.genomics.vcf.domain.VCFData;
+import org.omnaest.genomics.vcf.domain.VCFFieldDefinition;
 import org.omnaest.genomics.vcf.domain.VCFRecord;
+import org.omnaest.genomics.vcf.domain.VCFVersion;
 import org.omnaest.utils.IterableUtils;
 import org.omnaest.utils.ListUtils;
 import org.omnaest.utils.MatcherUtils;
@@ -90,7 +96,10 @@ import org.omnaest.utils.zip.ZipUtils;
  */
 public class VCFUtils
 {
-    private static VCFParserManager parserManager = new VCFParserManager().register(new VCFParser_4_1());
+    private static VCFParserManager parserManager = new VCFParserManager().register(new VCFParser_4_1())
+                                                                          .register(new VCFParser_4_2())
+                                                                          .register(new VCFParser_4_3())
+                                                                          .register(new VCFParser_4_4());
 
     public static interface VCFReader
     {
@@ -253,6 +262,10 @@ public class VCFUtils
                                                                                                                                                      "")));
                 Map<String, List<String>> comments = recordsWithComments.getSecond();
 
+                // the header definitions are parsed once, no matter how often they are read
+                Map<String, VCFFieldDefinition> infoFields = VCFFieldDefinitionParser.parse(comments.get("INFO"));
+                Map<String, VCFFieldDefinition> formatFields = VCFFieldDefinitionParser.parse(comments.get("FORMAT"));
+
                 return new VCFData() {
                     @Override
                     public Stream<VCFRecord> getRecords()
@@ -302,6 +315,18 @@ public class VCFUtils
                             public String getFileFormat()
                             {
                                 return ListUtils.first(comments.get("fileformat"));
+                            }
+
+                            @Override
+                            public Map<String, VCFFieldDefinition> getInfoFields()
+                            {
+                                return infoFields;
+                            }
+
+                            @Override
+                            public Map<String, VCFFieldDefinition> getFormatFields()
+                            {
+                                return formatFields;
                             }
 
                             @Override
@@ -435,7 +460,7 @@ public class VCFUtils
             public void into(Writer writer) throws IOException
             {
                 //
-                writer.write("##fileformat=VCFv4.3\n");
+                writer.write("##fileformat=" + VCFVersion.V4_3.getFileFormat() + "\n");
                 writer.write("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t000000001\n");
 
                 //
@@ -469,7 +494,10 @@ public class VCFUtils
             public void into(File file, Charset encoding) throws IOException
             {
                 FileUtils.forceMkdirParent(file);
-                this.into(new FileWriterWithEncoding(file, encoding));
+                this.into(FileWriterWithEncoding.builder()
+                                                .setFile(file)
+                                                .setCharset(encoding)
+                                                .get());
             }
 
             @Override

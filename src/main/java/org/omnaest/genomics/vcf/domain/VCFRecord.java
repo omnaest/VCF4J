@@ -41,38 +41,49 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.apache.commons.lang.math.NumberUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.omnaest.utils.CollectorUtils;
 import org.omnaest.utils.ListUtils;
 import org.omnaest.utils.MapUtils;
 import org.omnaest.utils.StreamUtils;
 
 /**
- * Representation of a single record within a VCF file
- * 
+ * Representation of a single record within a VCF file.<br>
+ * <br>
+ * For a record of a version with percent encoded values (since VCF 4.3, see {@link VCFVersion#isPercentEncoded()}) these reads return decoded values:
+ * {@link #parseInfo()} and the reads built on it ({@link #getInfo(AdditionalInfo)}, {@link #getInfoValue(AdditionalInfo)}, {@link #getInfoTokens(AdditionalInfo)}
+ * and its kin), and {@link #parseSampleFields()}. The raw reads {@link #getInfo()} and {@link #getSampleFields()} return the text of the file.
+ *
  * @see #parseInfo()
  * @see #parseSampleFields()
  * @author omnaest
  */
 public class VCFRecord
 {
-    public static final String  SEMICOLON = ";";
-    public static final String  DOT       = ".";
+    public static final String   SEMICOLON            = ";";
+    public static final String   DOT                  = ".";
 
-    private String              chromosome;
-    private String              position;
-    private String              id;
-    private String              reference;
-    private String              alternativeAlleles;
-    private String              quality;
-    private String              filter;
-    private String              info;
-    private String              format;
-    private Map<String, String> sampleFields;
+    /** the percent encoded characters defined since VCF 4.3, which are decoded in a single pass */
+    private static final Pattern PERCENT_CODE_PATTERN = Pattern.compile("%(3A|3B|3D|25|2C|0D|0A|09)", Pattern.CASE_INSENSITIVE);
+
+    private String               chromosome;
+    private String               position;
+    private String               id;
+    private String               reference;
+    private String               alternativeAlleles;
+    private String               quality;
+    private String               filter;
+    private String               info;
+    private String               format;
+    private Map<String, String>  sampleFields;
+    private boolean              percentEncoded;
 
     public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info, String format, Map<String, String> sampleFields)
     {
@@ -87,6 +98,19 @@ public class VCFRecord
         this.info = info;
         this.format = format;
         this.sampleFields = sampleFields;
+    }
+
+    /**
+     * @param version
+     *            the {@link VCFVersion} whose rules the record was read with, which is null for none. If its values are percent encoded
+     *            ({@link VCFVersion#isPercentEncoded()}, as since VCF 4.3), the record decodes them in {@link #parseInfo()} and the reads built on it, and in
+     *            {@link #parseSampleFields()}. The raw reads {@link #getInfo()} and {@link #getSampleFields()} never decode. Without a version, as with the
+     *            constructor above, nothing is decoded.
+     */
+    public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info, String format, Map<String, String> sampleFields, VCFVersion version)
+    {
+        this(chromosome, position, id, reference, alternativeAlleles, quality, filter, info, format, sampleFields);
+        this.percentEncoded = version != null && version.isPercentEncoded();
     }
 
     public String getChromosome()
@@ -129,7 +153,7 @@ public class VCFRecord
                        .orElse(Stream.empty())
                        .map(StringUtils::trim)
                        .filter(StringUtils::isNotBlank)
-                       .filter(id -> !StringUtils.equals(DOT, id))
+                       .filter(id -> !Strings.CS.equals(DOT, id))
                        .collect(Collectors.toSet());
     }
 
@@ -154,6 +178,35 @@ public class VCFRecord
     }
 
     /**
+     * Returns the alternative alleles of the ALT column one by one, in their order. The missing value {@value #DOT} gives an empty list.
+     * 
+     * @return
+     */
+    public List<String> getAlternativeAlleleList()
+    {
+        return Optional.ofNullable(this.alternativeAlleles)
+                       .map(alleles -> StringUtils.split(alleles, ','))
+                       .map(Arrays::stream)
+                       .orElse(Stream.empty())
+                       .map(String::trim)
+                       .filter(StringUtils::isNotBlank)
+                       .filter(allele -> !DOT.equals(allele))
+                       .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns true, if at least one alternative allele is a symbolic allele in angle brackets
+     * 
+     * @return
+     */
+    public boolean hasSymbolicAlternativeAllele()
+    {
+        return this.getAlternativeAlleleList()
+                   .stream()
+                   .anyMatch(allele -> allele.startsWith("<") && allele.endsWith(">"));
+    }
+
+    /**
      * Returns the QUAL column
      * 
      * @return
@@ -174,8 +227,8 @@ public class VCFRecord
     }
 
     /**
-     * Returns the INFO column
-     * 
+     * Returns the INFO column as the raw text of the file. It is never percent decoded, see {@link #parseInfo()} for the decoded values.
+     *
      * @see #getInfo(AdditionalInfo)
      * @see #parseInfo()
      * @return
@@ -196,7 +249,8 @@ public class VCFRecord
     }
 
     /**
-     * Returns the additional sample columns and their {@link String} value. Please consider using {@link #parseSampleFields()}.
+     * Returns the additional sample columns and their {@link String} value as the raw text of the file. It is never percent decoded. Please consider using
+     * {@link #parseSampleFields()}, which splits the values by the {@link #getFormat()} and decodes them for a record of VCF 4.3 or later.
      * 
      * @see #parseSampleFields()
      * @return
@@ -246,7 +300,7 @@ public class VCFRecord
             {
                 return Arrays.asList(matchingCodes)
                              .stream()
-                             .anyMatch(icode -> StringUtils.equalsIgnoreCase(icode, code));
+                             .anyMatch(icode -> Strings.CI.equals(icode, code));
             }
         }
 
@@ -277,8 +331,9 @@ public class VCFRecord
         public String filterByFieldAsUniqueValue(SampleInfo sampleInfo);
 
         /**
-         * Returns the {@link #getSampleFields()} parsed using the given {@link #getFormat()} column
-         * 
+         * Returns the {@link #getSampleFields()} parsed using the given {@link #getFormat()} column. For a record of VCF 4.3 or later the values are percent
+         * decoded, after the sample column has been split at the colons, so that an encoded colon never splits a value.
+         *
          * @return
          */
         public Map<String, Map<String, String>> get();
@@ -313,8 +368,10 @@ public class VCFRecord
     }
 
     /**
-     * Parses the {@link #getSampleFields()}
-     * 
+     * Parses the {@link #getSampleFields()} using the {@link #getFormat()}. For a record of VCF 4.3 or later the values are percent decoded, after the sample
+     * column has been split at the colons, so that an encoded colon never splits a value. For a record of an older version the values stay as they are.
+     * {@link #getSampleFields()} itself stays raw.
+     *
      * @return
      */
     public SampleFields parseSampleFields()
@@ -323,7 +380,8 @@ public class VCFRecord
                                                                .collect(Collectors.toList());
         Function<String, Map<String, String>> parsingFunction = value -> MapUtils.builder()
                                                                                  .putAll(formatKeys.stream(),
-                                                                                         org.omnaest.utils.StringUtils.splitToStream(value, ":"))
+                                                                                         org.omnaest.utils.StringUtils.splitToStream(value, ":")
+                                                                                                                      .map(this::decode))
                                                                                  .build();
         Map<String, Map<String, String>> sampleToSampleFieldToValue = VCFRecord.this.getSampleFields()
                                                                                     .entrySet()
@@ -414,12 +472,31 @@ public class VCFRecord
     }
 
     /**
-     * Returns the {@link #getInfo()} in a parsed format
-     * 
+     * Returns the {@link #getInfo()} in a parsed format. For records of VCF 4.3 or later the values are percent decoded, after the INFO text has been split at
+     * the semicolons and equals signs, so that an encoded separator never splits a value. The reads built on it decode alike: {@link #getInfo(AdditionalInfo)},
+     * {@link #getInfoValue(AdditionalInfo)}, {@link #hasInfo(AdditionalInfo)} and the reads based on those.
+     *
      * @see #getInfo(AdditionalInfo)
      * @return
      */
     public Map<String, String> parseInfo()
+    {
+        Map<String, String> retmap = this.parseRawInfo();
+        retmap.replaceAll((key, value) -> this.decode(value));
+        return retmap;
+    }
+
+    private String decode(String value)
+    {
+        if (!this.percentEncoded || value == null)
+        {
+            return value;
+        }
+        return PERCENT_CODE_PATTERN.matcher(value)
+                                   .replaceAll(match -> Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(match.group(1), 16))));
+    }
+
+    private Map<String, String> parseRawInfo()
     {
         Map<String, String> retmap = new LinkedHashMap<>();
 
@@ -446,7 +523,9 @@ public class VCFRecord
     {
         Gene, ANN, LOF, AA, AC, AF, AN, BQ, CIGAR, DB, DP, END, H2, H3, MQ, MQ0, NS, SB, SOMATIC, VALIDATED, VE, CSQ, MAF, MAC, MA, CLIN_risk_factor, CLIN_benign, CLIN_likely_benign, CLIN_uncertain_significance, CLIN_histocompatibility, CLIN_not_provided, CLIN_association, CLIN_pathogenic, CLIN_likely_pathogenic, CLIN_drug_response, CLIN_other, CLIN_confers_sensitivity, CLIN_protective,
         /* dbSNP */
-        GENEINFO, RS
+        GENEINFO, RS,
+        /* structural variants */
+        SVLEN, SVCLAIM
     }
 
     public enum Annotation
@@ -472,6 +551,13 @@ public class VCFRecord
         INS, PWF
     }
 
+    /**
+     * Returns the value of the given INFO key via {@link #parseInfo()}, so for a record of VCF 4.3 or later it is percent decoded. {@link #getInfo()} is the
+     * raw text.
+     *
+     * @param additionalInfo
+     * @return the value, or null if the key is missing or has no value
+     */
     public String getInfo(AdditionalInfo additionalInfo)
     {
         return this.parseInfo()
@@ -479,7 +565,7 @@ public class VCFRecord
     }
 
     /**
-     * Similar to {@link #getInfo()} but returns an {@link Optional}
+     * Similar to {@link #getInfo(AdditionalInfo)} but returns an {@link Optional}. The value is percent decoded for a record of VCF 4.3 or later.
      * 
      * @param additionalInfo
      * @return
@@ -527,8 +613,8 @@ public class VCFRecord
     }
 
     /**
-     * Returns info groups separated by comma (',')
-     * 
+     * Returns info groups separated by comma (','). The tokens of a group are percent decoded for a record of VCF 4.3 or later, after the splitting.
+     *
      * @param additionalInfo
      * @param valueIndex
      * @return
@@ -545,7 +631,7 @@ public class VCFRecord
 
     public Stream<InfoTokenGroup> getInfoTokenGroups(AdditionalInfo additionalInfo, char groupSeparator, char tokenSeparator)
     {
-        return Optional.ofNullable(StringUtils.splitPreserveAllTokens(this.getInfo(additionalInfo), groupSeparator))
+        return Optional.ofNullable(StringUtils.splitPreserveAllTokens(this.getRawInfoValue(additionalInfo), groupSeparator))
                        .map(Arrays::asList)
                        .orElse(Collections.emptyList())
                        .stream()
@@ -570,22 +656,33 @@ public class VCFRecord
     }
 
     /**
-     * Returns the {@link #getInfo()} {@link String} as tokens separated by the given {@link Character}
-     * 
+     * Returns the value of the given INFO key as tokens separated by the given {@link Character}. The value is split first and each token is percent decoded
+     * afterwards for a record of VCF 4.3 or later, so that an encoded separator never splits a token.
+     *
      * @param additionalInfo
      * @param separator
      * @return
      */
     public List<String> getInfoTokens(AdditionalInfo additionalInfo, char separator)
     {
-        return this.getInfoTokens(this.getInfo(additionalInfo), separator);
+        return this.getInfoTokens(this.getRawInfoValue(additionalInfo), separator);
     }
 
-    private List<String> getInfoTokens(String info, char separator)
+    private String getRawInfoValue(AdditionalInfo additionalInfo)
     {
-        return Optional.ofNullable(StringUtils.splitPreserveAllTokens(info, separator))
+        return this.parseRawInfo()
+                   .get(additionalInfo.name());
+    }
+
+    /** splits the raw value first and decodes each token afterwards, so that an encoded separator never splits a token */
+    private List<String> getInfoTokens(String rawValue, char separator)
+    {
+        return Optional.ofNullable(StringUtils.splitPreserveAllTokens(rawValue, separator))
                        .map(Arrays::asList)
-                       .orElse(Collections.emptyList());
+                       .orElse(Collections.emptyList())
+                       .stream()
+                       .map(this::decode)
+                       .collect(Collectors.toList());
     }
 
     /**

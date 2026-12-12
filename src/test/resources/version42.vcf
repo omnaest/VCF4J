@@ -1,0 +1,16 @@
+##fileformat=VCFv4.2
+##fileDate=20260101
+##source=VCF4JTest
+##reference=GRCh38
+##contig=<ID=20,length=64444167>
+##FILTER=<ID=q10,Description="Quality below 10">
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Depth">
+##INFO=<ID=AD,Number=R,Type=Integer,Description="Total read depth for each allele, reference first">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=DB,Number=0,Type=Flag,Description="dbSNP membership">
+##INFO=<ID=NOTE,Number=1,Type=String,Description="A free text">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Read depth for each allele">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	NA00001
+20	14370	rs6054257	G	A	29	PASS	DP=14;AD=8,6;AF=0.5;DB;NOTE=50%25	GT:AD	0/1:8,6
+20	17330	.	T	A,C	3	q10	DP=11;AD=5,4,2;AF=0.017,0.01	GT:AD	1/2:5,4,2
