@@ -16,7 +16,6 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,6 +45,7 @@ import org.omnaest.genomics.vcf.domain.VCFVersion;
  * <li>{@link VCFData.VCFMetaInfo#getVersion()} is the version of the folder the file lies in. The folder v4.5 gives {@link VCFVersion#V4_4}, which is the
  * documented fallback for a newer 4.x file.</li>
  * <li>The number of records is the number of lines of the file, which do not start with # and are not blank.</li>
+ * <li>The columns of the records, in the order {@link VCFData#getRecords()} returns them, are the data lines of the file, in the order of the file.</li>
  * <li>The keys of {@link VCFData.VCFMetaInfo#getInfoFields()} and {@link VCFData.VCFMetaInfo#getFormatFields()} are the IDs of the ##INFO and ##FORMAT lines
  * of the file, each ID once, in the order of its first line.</li>
  * </ul>
@@ -199,9 +199,9 @@ public class VCFReferenceFilesTest
         assertEquals("FORMAT ids of " + this.name, expectedFormatIds, new ArrayList<>(vcfData.getMetaInfo()
                                                                                              .getFormatFields()
                                                                                              .keySet()));
-        assertEquals("columns of the records of " + this.name, sorted(dataLines), sorted(records.stream()
-                                                                                                .map(VCFReferenceFilesTest::toLine)
-                                                                                                .collect(Collectors.toList())));
+        assertEquals("columns of the records of " + this.name + ", in the order of the data lines", dataLines, records.stream()
+                                                                                                                      .map(VCFReferenceFilesTest::toLine)
+                                                                                                                      .collect(Collectors.toList()));
     }
 
     /** the columns of a record as they stand in the file, so that no value is lost, moved or changed on the way */
@@ -218,13 +218,6 @@ public class VCFReferenceFilesTest
         return String.join("\t", columns);
     }
 
-    /** the records come grouped by chromosome, so only the set of lines is comparable */
-    private static List<String> sorted(List<String> lines)
-    {
-        List<String> result = new ArrayList<>(lines);
-        Collections.sort(result);
-        return result;
-    }
     /** the lines of the file, split at \r\n, \n or \r, without any help of the library */
     private List<String> readLines() throws IOException
     {

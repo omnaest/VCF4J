@@ -46,6 +46,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -190,8 +191,11 @@ public class VCFUtils
         public Stream<VCFRecord> parseOnce();
 
         /**
-         * Parses the {@link VCFRecord}s and constructs an in memory {@link VCFData} instance with the complete content
-         * 
+         * Parses the {@link VCFRecord}s and constructs an in memory {@link VCFData} instance with the complete content.<br>
+         * <br>
+         * {@link VCFData#getRecords()} returns the records in the order of the data lines of the file, also if the records of a chromosome are not contiguous.
+         * The {@link VCFData#applicator()} groups the same records by chromosome, in the order of the first record of each chromosome.
+         *
          * @return
          */
         public VCFData parse();
@@ -256,10 +260,17 @@ public class VCFUtils
             public VCFData parse()
             {
                 BiElement<Stream<VCFRecord>, Map<String, List<String>>> recordsWithComments = this.parseOnceWithComments();
-                Map<String, List<VCFRecord>> chromosomeToRecords = recordsWithComments.getFirst()
-                                                                                      .collect(Collectors.groupingBy(record -> RegExUtils.replaceAll(StringUtils.upperCase(record.getChromosome()),
-                                                                                                                                                     "CHR",
-                                                                                                                                                     "")));
+
+                // the records in the order of the data lines of the file, which is what getRecords() returns
+                List<VCFRecord> records = Collections.unmodifiableList(recordsWithComments.getFirst()
+                                                                                          .collect(Collectors.toList()));
+
+                // the same records grouped by chromosome: chromosomes in the order of their first record, the records of each in the order of the file
+                Map<String, List<VCFRecord>> chromosomeToRecords = records.stream()
+                                                                          .collect(Collectors.groupingBy(record -> RegExUtils.replaceAll(StringUtils.upperCase(record.getChromosome()),
+                                                                                                                                         "CHR",
+                                                                                                                                         ""),
+                                                                                                         LinkedHashMap::new, Collectors.toList()));
                 Map<String, List<String>> comments = recordsWithComments.getSecond();
 
                 // the header definitions are parsed once, no matter how often they are read
@@ -270,9 +281,7 @@ public class VCFUtils
                     @Override
                     public Stream<VCFRecord> getRecords()
                     {
-                        return chromosomeToRecords.values()
-                                                  .stream()
-                                                  .flatMap(records -> records.stream());
+                        return records.stream();
                     }
 
                     @Override

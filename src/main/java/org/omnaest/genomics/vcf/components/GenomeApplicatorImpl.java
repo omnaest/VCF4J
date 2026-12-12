@@ -16,12 +16,12 @@
 package org.omnaest.genomics.vcf.components;
 
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
@@ -48,11 +48,12 @@ public class GenomeApplicatorImpl implements GenomeApplicator
 
     public static class ReplacementsImpl implements Replacements
     {
-        private Map<Integer, Set<UnaryLeftAndRight<NucleicAcidCode>>> alleleToReplacements = new HashMap<>();
+        /** insertion ordered, so that the replacements of an allele are returned in the order of the records they come from */
+        private Map<Integer, Set<UnaryLeftAndRight<NucleicAcidCode>>> alleleToReplacements = new LinkedHashMap<>();
 
         public void addReplacementForAllele(int allele, UnaryLeftAndRight<NucleicAcidCode> replacement)
         {
-            this.alleleToReplacements.computeIfAbsent(allele, a -> new HashSet<>())
+            this.alleleToReplacements.computeIfAbsent(allele, a -> new LinkedHashSet<>())
                                      .add(replacement);
         }
 
@@ -126,7 +127,8 @@ public class GenomeApplicatorImpl implements GenomeApplicator
 
     private Map<Long, Replacements> determinePositionToReplacement(List<VCFRecord> records)
     {
-        Map<Long, Replacements> positionToReplacements = new ConcurrentHashMap<>();
+        // ordered by position, and as thread safe as the ConcurrentHashMap it replaces (no null key, no null value)
+        Map<Long, Replacements> positionToReplacements = new ConcurrentSkipListMap<>();
 
         if (records != null)
         {

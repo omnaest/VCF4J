@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -314,8 +315,8 @@ public class VCFRecord
         }
 
         /**
-         * Returns a {@link Map} of samples and the value of the given {@link SampleInfo} field
-         * 
+         * Returns a {@link Map} of samples and the value of the given {@link SampleInfo} field, in the order of the sample columns of the file
+         *
          * @param sampleInfo
          * @return
          */
@@ -341,7 +342,8 @@ public class VCFRecord
 
         /**
          * Returns the {@link #getSampleFields()} parsed using the given {@link #getFormat()} column. For a record of VCF 4.3 or later the values are percent
-         * decoded, after the sample column has been split at the colons, so that an encoded colon never splits a value.
+         * decoded, after the sample column has been split at the colons, so that an encoded colon never splits a value. The samples are in the order of the
+         * sample columns of the file, and the fields of each in the order of the {@link #getFormat()}.
          *
          * @return
          */
@@ -395,8 +397,8 @@ public class VCFRecord
         Map<String, Map<String, String>> sampleToSampleFieldToValue = VCFRecord.this.getSampleFields()
                                                                                     .entrySet()
                                                                                     .stream()
-                                                                                    .collect(Collectors.toMap(entry -> entry.getKey(),
-                                                                                                              entry -> parsingFunction.apply(entry.getValue())));
+                                                                                    .collect(VCFRecord.toOrderedMap(entry -> entry.getKey(),
+                                                                                                                    entry -> parsingFunction.apply(entry.getValue())));
 
         return new SampleFields() {
 
@@ -446,8 +448,8 @@ public class VCFRecord
                            .stream()
                            .filter(entry -> entry != null && entry.getKey() != null && entry.getValue() != null && entry.getValue()
                                                                                                                         .get(sampleInfo.toString()) != null)
-                           .collect(Collectors.toMap(entry -> entry.getKey(), entry -> entry.getValue()
-                                                                                            .get(sampleInfo.toString())));
+                           .collect(VCFRecord.toOrderedMap(entry -> entry.getKey(), entry -> entry.getValue()
+                                                                                                  .get(sampleInfo.toString())));
             }
 
             @Override
@@ -493,6 +495,19 @@ public class VCFRecord
         Map<String, String> retmap = this.parseRawInfo();
         retmap.replaceAll((key, value) -> this.decode(value));
         return retmap;
+    }
+
+    /**
+     * Like {@link Collectors#toMap(Function, Function)}, but the {@link Map} keeps the order of the elements. A null value fails with a
+     * {@link NullPointerException}, as there. The keys here come from the keys of a {@link Map}, so the merge function, which fails on a duplicate key as
+     * {@link Collectors#toMap(Function, Function)} does, is never called.
+     */
+    private static <T, K, U> Collector<T, ?, Map<K, U>> toOrderedMap(Function<? super T, ? extends K> keyMapper, Function<? super T, ? extends U> valueMapper)
+    {
+        return Collectors.toMap(keyMapper, valueMapper, (first, second) ->
+        {
+            throw new IllegalStateException("Duplicate key (attempted merging values " + first + " and " + second + ")");
+        }, LinkedHashMap::new);
     }
 
     private String decode(String value)

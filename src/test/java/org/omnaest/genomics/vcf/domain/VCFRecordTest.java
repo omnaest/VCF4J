@@ -18,8 +18,11 @@ package org.omnaest.genomics.vcf.domain;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.junit.Test;
@@ -93,5 +96,78 @@ public class VCFRecordTest
                            .stream()
                            .collect(Collectors.toSet()),
                      record.getIds());
+    }
+
+    /**
+     * Five samples, whose names are in none of the orders a hash table gives: the names S1 to S5 come out of a hash table ascending, the columns here are not.
+     * The values of the GT field are all different.
+     */
+    private static VCFRecord recordWithFiveSamples()
+    {
+        return VCFUtils.read()
+                       .from("##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS3\tS5\tS1\tS4\tS2\n"
+                             + "1\t10\t.\tA\tC\t.\tPASS\t.\tGT:DP\t1/1:13\t0/0:15\t0/1:11\t1/0:14\t./.:12")
+                       .parseOnce()
+                       .findFirst()
+                       .get();
+    }
+
+    @Test
+    public void testParseSampleFieldsKeepsTheOrderOfTheSampleColumns() throws Exception
+    {
+        VCFRecord record = recordWithFiveSamples();
+
+        assertEquals(Arrays.asList("S3", "S5", "S1", "S4", "S2"), new ArrayList<>(record.getSampleFields()
+                                                                                        .keySet()));
+        assertEquals(Arrays.asList("S3", "S5", "S1", "S4", "S2"), new ArrayList<>(record.parseSampleFields()
+                                                                                        .get()
+                                                                                        .keySet()));
+        assertEquals(Arrays.asList("GT", "DP"), new ArrayList<>(record.parseSampleFields()
+                                                                      .get()
+                                                                      .get("S4")
+                                                                      .keySet()));
+    }
+
+    @Test
+    public void testFilterByFieldKeepsTheOrderOfTheSampleColumns() throws Exception
+    {
+        VCFRecord record = recordWithFiveSamples();
+
+        Map<String, String> sampleToGenoType = record.parseSampleFields()
+                                                     .filterByField(VCFRecord.SampleInfo.GT);
+
+        assertEquals(Arrays.asList("S3", "S5", "S1", "S4", "S2"), new ArrayList<>(sampleToGenoType.keySet()));
+        assertEquals(Arrays.asList("1/1", "0/0", "0/1", "1/0", "./."), new ArrayList<>(sampleToGenoType.values()));
+        assertEquals("12", record.parseSampleFields()
+                                 .filterByField(VCFRecord.SampleInfo.DP)
+                                 .get("S2"));
+    }
+
+    @Test
+    public void testFilterByFieldAsValuesKeepsTheOrderOfTheSampleColumns() throws Exception
+    {
+        VCFRecord record = recordWithFiveSamples();
+
+        assertEquals(Arrays.asList("1/1", "0/0", "0/1", "1/0", "./."), record.parseSampleFields()
+                                                                             .filterByFieldAsValues(VCFRecord.SampleInfo.GT));
+        assertEquals(Arrays.asList("13", "15", "11", "14", "12"), record.parseSampleFields()
+                                                                        .filterByFieldAsValues(VCFRecord.SampleInfo.DP));
+    }
+
+    @Test
+    public void testNonUniqueValueMessageNamesTheValuesInTheOrderOfTheSampleColumns() throws Exception
+    {
+        VCFRecord record = recordWithFiveSamples();
+
+        try
+        {
+            record.parseSampleFields()
+                  .filterByFieldAsUniqueValue(VCFRecord.SampleInfo.GT);
+            fail("A NonUniqueSampleFieldValueException is expected");
+        }
+        catch (VCFRecord.SampleFields.NonUniqueSampleFieldValueException e)
+        {
+            assertEquals("GT->1/1,0/0,0/1,1/0,./.", e.getMessage());
+        }
     }
 }

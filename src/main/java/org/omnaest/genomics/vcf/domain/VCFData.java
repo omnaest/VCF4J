@@ -94,8 +94,20 @@ public interface VCFData
          */
         public AlleleSpecificGenomeApplicator usingAllele(int allele);
 
+        /**
+         * Returns the replacements of the given chromosome by position, ordered by ascending position.
+         *
+         * @param chromosome
+         * @return
+         */
         public Map<Long, Replacements> getPositionToReplacementForChromosome(String chromosome);
 
+        /**
+         * Returns the replacements of every chromosome, in the order in which the chromosomes appear first in the file. The key of
+         * {@link ChromosomeAndPositionReplacement#getChromosome()} is the chromosome in upper case, without "CHR".
+         *
+         * @return
+         */
         public Stream<ChromosomeAndPositionReplacement> getPositionToReplacements();
 
         public static interface ChromosomeAndPositionReplacement
@@ -115,6 +127,12 @@ public interface VCFData
 
     public static interface Replacements
     {
+        /**
+         * Returns the replacements of the given allele in the order of the records they come from, or null if there are none
+         *
+         * @param allele
+         * @return
+         */
         public Set<UnaryLeftAndRight<NucleicAcidCode>> getReplacementForAllele(int allele);
 
         public int getMaxAlleleIndex();
@@ -199,6 +217,12 @@ public interface VCFData
         public Map<String, VCFFieldDefinition> getFormatFields();
     }
 
+    /**
+     * Returns the {@link VCFRecord}s in the order of the data lines of the file. This holds also if the records of a chromosome are not contiguous: a file
+     * with the chromosomes 1, 2, 1 gives the records in exactly that order. Every call returns a new {@link Stream} over the same records.
+     *
+     * @return
+     */
     public Stream<VCFRecord> getRecords();
 
     /**
