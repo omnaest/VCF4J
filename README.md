@@ -12,6 +12,10 @@ VCF 4.1, 4.2, 4.3 and 4.4 are supported.
 - Files of another major version (like VCFv5.0 or VCFv3.3) are refused.
 - Values are percent decoded for 4.3 and later: `VCFRecord.parseInfo()` and the reads built on it, and `VCFRecord.parseSampleFields()`. The raw reads `getInfo()` and `getSampleFields()` return the text of the file.
 
+# Reference files
+
+The tests read public reference VCF files of others (the passed files of the EMBL-EBI vcf-validator for VCF 4.1 to 4.5, and the structural variant example of hts-specs) from `src/test/resources/reference`. They are under the Apache License 2.0, unmodified; their origin, copyright and the files left out are in `src/test/resources/reference/NOTICE.md`.
+
 # Example
 ## Parsing
 

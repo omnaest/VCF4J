@@ -1,0 +1,2 @@
+# Reference fixtures must stay byte-for-byte as fetched: no EOL conversion on add or checkout.
+*.vcf -text

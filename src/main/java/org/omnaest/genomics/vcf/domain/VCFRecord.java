@@ -195,8 +195,17 @@ public class VCFRecord
     }
 
     /**
-     * Returns true, if at least one alternative allele is a symbolic allele in angle brackets
-     * 
+     * Returns true, if at least one alternative allele of {@link #getAlternativeAlleleList()} is a symbolic allele, which is a whole allele in angle brackets
+     * like <code>&lt;DEL&gt;</code>, <code>&lt;DUP:TANDEM&gt;</code>, <code>&lt;DEL:ME:SOME1&gt;</code> or <code>&lt;*&gt;</code>.<br>
+     * <br>
+     * It is false for an allele that is none of these, in particular for
+     * <ul>
+     * <li>a breakend like <code>T[chrA:5[</code>, <code>]chrA:2]A</code> or <code>]1:100]AGT</code>,</li>
+     * <li>a single breakend like <code>.A</code>, <code>A.</code> or <code>.CCCCCCG</code>,</li>
+     * <li>the spanning deletion <code>*</code>,</li>
+     * <li>an allele of plain bases like <code>T</code> or <code>CT</code>.</li>
+     * </ul>
+     *
      * @return
      */
     public boolean hasSymbolicAlternativeAllele()
