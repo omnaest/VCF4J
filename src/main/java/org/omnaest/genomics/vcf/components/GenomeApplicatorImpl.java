@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
+import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.omnaest.genomics.translator.domain.CodeAndPosition;
@@ -82,9 +83,30 @@ public class GenomeApplicatorImpl implements GenomeApplicator
 
     }
 
+    /**
+     * @param chromosomeToRecords
+     *            the records by chromosome, with keys as {@link #normalizeChromosome(String)} gives them, which is what {@link org.omnaest.genomics.vcf.VCFUtils} groups them by. A key
+     *            of another form is not found by {@link #getPositionToReplacementForChromosome(String)}, which looks up the normalized form of its argument.
+     */
     public GenomeApplicatorImpl(Map<String, List<VCFRecord>> chromosomeToRecords)
     {
         this.chromosomeToRecords = chromosomeToRecords;
+    }
+
+    /**
+     * Returns the key of a chromosome name, which is the one form that the grouping of the records by chromosome and every lookup by chromosome name share:
+     * the name in upper case with every occurrence of "CHR" removed, not only a leading one. So "1", "chr1", "CHR1" and "Chr1" are the same chromosome "1".
+     * Names that differ in more than that stay different: "chrM" is "M" and not "MT", and "chrUn_gl000220" is "UN_GL000220". A name that holds "chr" or "CHR"
+     * elsewhere loses it there too, like "HSCHR6_MHC_COX" which gives "HS6_MHC_COX" and "chromosome1" which gives "OMOSOME1". The key is not always stable: the
+     * key of "CCHRHR" is "CHR", whose own key is "".
+     *
+     * @param chromosome
+     *            the name of the chromosome, which may be null
+     * @return the key, or null for null
+     */
+    public static String normalizeChromosome(String chromosome)
+    {
+        return RegExUtils.replaceAll(StringUtils.upperCase(chromosome), "CHR", "");
     }
 
     @Override
@@ -102,7 +124,13 @@ public class GenomeApplicatorImpl implements GenomeApplicator
     @Override
     public Map<Long, Replacements> getPositionToReplacementForChromosome(String chromosome)
     {
-        return this.determinePositionToReplacement(this.chromosomeToRecords.getOrDefault(StringUtils.upperCase(chromosome), Collections.emptyList()));
+        return this.getPositionToReplacementForKey(normalizeChromosome(chromosome));
+    }
+
+    /** the lookup by a key as {@link #normalizeChromosome(String)} gives it, which is not normalized a second time */
+    private Map<Long, Replacements> getPositionToReplacementForKey(String key)
+    {
+        return this.determinePositionToReplacement(this.chromosomeToRecords.getOrDefault(key, Collections.emptyList()));
     }
 
     @Override
@@ -114,7 +142,7 @@ public class GenomeApplicatorImpl implements GenomeApplicator
                                            @Override
                                            public Map<Long, Replacements> getPositionToReplacement()
                                            {
-                                               return GenomeApplicatorImpl.this.getPositionToReplacementForChromosome(chromosome);
+                                               return GenomeApplicatorImpl.this.getPositionToReplacementForKey(chromosome);
                                            }
 
                                            @Override

@@ -183,4 +183,16 @@ public class VCFFieldDefinitionParserTest
         assertEquals("Integer", definition.getType());
         assertEquals("spaces after commas", definition.getDescription());
     }
+
+    /** the keys of the attributes take underscores, dots and hyphens too, like the keys of the header lines the definitions come from */
+    @Test
+    public void testAttributeKeysWithUnderscoreDotAndHyphenDoNotHideTheOthers() throws Exception
+    {
+        VCFFieldDefinition definition = parse("<ID=my_id.x-1,Source_x.y-z=\"a=b\",Number=1,Type=Integer,Extra-key=7,Description=\"d\">").get("my_id.x-1");
+
+        assertEquals("my_id.x-1", definition.getId());
+        assertEquals("1", definition.getNumber());
+        assertEquals("Integer", definition.getType());
+        assertEquals("d", definition.getDescription());
+    }
 }

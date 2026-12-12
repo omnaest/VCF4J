@@ -77,7 +77,7 @@ public class VCFReferenceFilesTest
     /**
      * Known failures, by the path of the file (relative to the reference folder, with /) and the first line of the failure message that is expected for it.
      * Every entry names the reason. An entry that no longer fails fails the test, remove it then. There is none at the moment: every file of the reference
-     * folder is read as it says. The two single values that are known defects are pinned in {@link VCFReferenceValuesTest}.
+     * folder is read as it says.
      */
     private static final Map<String, String> KNOWN_FAILURES = new LinkedHashMap<>();
 

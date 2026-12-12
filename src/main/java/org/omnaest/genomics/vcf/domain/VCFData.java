@@ -52,8 +52,11 @@ public interface VCFData
              * Applies the {@link VCFData} to a given {@link Stream} of {@link NucleicAcidCode}s and returns the recombined {@link Stream}.<br>
              * <br>
              * This is used to apply
-             * the {@link VCFData} to its reference genome to recalculate the fasta data.
-             * 
+             * the {@link VCFData} to its reference genome to recalculate the fasta data.<br>
+             * <br>
+             * The chromosome is matched like in {@link GenomeApplicator#getPositionToReplacementForChromosome(String)}, so "1", "chr1", "CHR1" and "Chr1" are the
+             * same chromosome.
+             *
              * @param chromosome
              * @param sequence
              * @return
@@ -95,7 +98,9 @@ public interface VCFData
         public AlleleSpecificGenomeApplicator usingAllele(int allele);
 
         /**
-         * Returns the replacements of the given chromosome by position, ordered by ascending position.
+         * Returns the replacements of the given chromosome by position, ordered by ascending position. The chromosome is looked up the way the records are
+         * grouped by it: in upper case, with every "CHR" removed. So "1", "chr1", "CHR1" and "Chr1" give the same replacements, and so do the other methods of
+         * this type that take a chromosome. A chromosome without a record gives an empty {@link Map}.
          *
          * @param chromosome
          * @return

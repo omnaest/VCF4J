@@ -16,8 +16,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.omnaest.genomics.vcf.domain.VCFRecord;
 import org.omnaest.genomics.vcf.domain.VCFVersion;
-import org.omnaest.utils.MatcherUtils;
-import org.omnaest.utils.MatcherUtils.Match;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,9 +33,22 @@ abstract class AbstractVersionedVCFParserFactory implements VCFParserFactory
     /** the ##fileformat line, with the version text as group */
     private static final Pattern FILE_FORMAT_LINE_PATTERN = Pattern.compile("^#+fileformat=(.*)$", Pattern.CASE_INSENSITIVE);
 
+    /**
+     * Collects the ##key=value lines of a file and lets the other lines pass.<br>
+     * <br>
+     * The key of a line is one or more letters, digits, underscores, dots or hyphens, like <code>fileDate</code>, <code>bcftools_viewVersion</code> or
+     * <code>x.y-z</code>, and the value is everything after the first equals sign, so <code>##key=a=b</code> gives the key <code>key</code> and the value
+     * <code>a=b</code>. The specifications of VCF 4.1 to 4.5 say only that a meta-information line is a <code>##key=value</code> pair and name no character
+     * set for the key (the character sets that VCF 4.3 and later give are for the INFO and FORMAT keys of the data lines, not for the keys of the header
+     * lines), so this one is chosen to take the keys real files use. A line of another shape, like <code>##=value</code>, <code>##my key=value</code> or
+     * <code>#key=value</code>, is dropped from the comments.
+     */
     static class CommentFilter implements Predicate<String>
     {
-        private Map<String, List<String>> commentMap = new ConcurrentHashMap<>();
+        /** a ##key=value line, with the key as first group and the value as second group; the key has no equals sign, so the first one splits the line */
+        private static final Pattern      META_INFORMATION_LINE_PATTERN = Pattern.compile("##([a-zA-Z0-9_.\\-]+)=(.*)");
+
+        private Map<String, List<String>> commentMap                    = new ConcurrentHashMap<>();
 
         @Override
         public boolean test(String line)
@@ -45,16 +56,12 @@ abstract class AbstractVersionedVCFParserFactory implements VCFParserFactory
             boolean isCommentLine = Strings.CS.startsWith(line, "#");
             if (isCommentLine)
             {
-                Pattern pattern = Pattern.compile("\\#\\#([a-zA-Z0-9]+)\\=(.*)");
-                MatcherUtils.matcher()
-                            .of(pattern)
-                            .matchAgainst(line)
-                            .map(Match::getGroups)
-                            .ifPresent(match ->
-                            {
-                                this.commentMap.computeIfAbsent(match.get(1), k -> new ArrayList<>())
-                                               .add(match.get(2));
-                            });
+                Matcher matcher = META_INFORMATION_LINE_PATTERN.matcher(line);
+                if (matcher.matches())
+                {
+                    this.commentMap.computeIfAbsent(matcher.group(1), k -> new ArrayList<>())
+                                   .add(matcher.group(2));
+                }
             }
             return !isCommentLine;
         }

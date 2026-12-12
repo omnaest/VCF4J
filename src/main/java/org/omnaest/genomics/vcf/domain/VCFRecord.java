@@ -237,7 +237,8 @@ public class VCFRecord
     }
 
     /**
-     * Returns the INFO column as the raw text of the file. It is never percent decoded, see {@link #parseInfo()} for the decoded values.
+     * Returns the INFO column as the raw text of the file. It is never percent decoded, and it is the missing value {@value #DOT} as it stands there, see
+     * {@link #parseInfo()} for the decoded values, which are none for the missing value.
      *
      * @see #getInfo(AdditionalInfo)
      * @see #parseInfo()
@@ -485,7 +486,11 @@ public class VCFRecord
     /**
      * Returns the {@link #getInfo()} in a parsed format. For records of VCF 4.3 or later the values are percent decoded, after the INFO text has been split at
      * the semicolons and equals signs, so that an encoded separator never splits a value. The reads built on it decode alike: {@link #getInfo(AdditionalInfo)},
-     * {@link #getInfoValue(AdditionalInfo)}, {@link #hasInfo(AdditionalInfo)} and the reads based on those.
+     * {@link #getInfoValue(AdditionalInfo)}, {@link #hasInfo(AdditionalInfo)} and the reads based on those.<br>
+     * <br>
+     * An INFO column that is exactly the missing value {@value #DOT} has no keys, so the result is empty, for the records of every version. Only the column
+     * that is exactly {@value #DOT} counts: it is not trimmed, and a {@value #DOT} next to other keys, like in <code>DB;.</code>, is a key like any other.
+     * {@link #getInfo()} still returns the {@value #DOT} text.
      *
      * @see #getInfo(AdditionalInfo)
      * @return
@@ -520,11 +525,12 @@ public class VCFRecord
                                    .replaceAll(match -> Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(match.group(1), 16))));
     }
 
+    /** the INFO keys and their undecoded values, which is no key at all for a blank column and for the missing value {@value #DOT} */
     private Map<String, String> parseRawInfo()
     {
         Map<String, String> retmap = new LinkedHashMap<>();
 
-        if (StringUtils.isNotBlank(this.info))
+        if (StringUtils.isNotBlank(this.info) && !DOT.equals(this.info))
         {
             String[] pairs = StringUtils.split(this.info, SEMICOLON);
             if (pairs != null)

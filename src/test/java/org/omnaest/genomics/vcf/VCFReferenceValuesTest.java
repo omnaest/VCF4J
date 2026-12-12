@@ -31,14 +31,8 @@ import org.omnaest.genomics.vcf.domain.VCFVersion;
 /**
  * Hand picked values of a few of the reference files below <code>src/test/resources/reference</code>, read through {@link VCFUtils#read()}. The expected
  * values are those of the file, as read from the file text, and not those the library gave. {@link VCFReferenceFilesTest} checks every file generally, this
- * class checks single values that it cannot see: the field definitions, the ALT alleles, the percent decoding and the structural variants.<br>
- * <br>
- * Two known defects are pinned here, each in a test of its own that asserts what the library does today. When one is fixed, its test turns red, and is to be
- * changed to the value named in it:
- * <ul>
- * <li>{@link #testSoleDotInfoGivesTheDotKeyKnownDefect()}</li>
- * <li>{@link #testCommentKeyWithUnderscoreIsDroppedKnownDefect()}</li>
- * </ul>
+ * class checks single values that it cannot see: the field definitions, the ALT alleles, the percent decoding, the missing INFO column, the header keys and
+ * the structural variants.
  */
 public class VCFReferenceValuesTest
 {
@@ -129,18 +123,18 @@ public class VCFReferenceValuesTest
     }
 
     /**
-     * KNOWN DEFECT, found with passed_meta_info.vcf of VCF 4.2: the INFO column is the missing value ".", and {@link VCFRecord#parseInfo()} returns the
-     * key "." with a null value instead of an empty map. The fix proposed is to read a sole "." as no INFO at all. It is not made, because it changes what
-     * a file of VCF 4.1 returns. When it is made, expect an empty map here.
+     * Found with passed_meta_info.vcf of VCF 4.2: the INFO column is the missing value ".", which is no INFO at all, so {@link VCFRecord#parseInfo()}
+     * returns an empty map. {@link VCFRecord#getInfo()} returns the column as it stands in the file.
      */
     @Test
-    public void testSoleDotInfoGivesTheDotKeyKnownDefect() throws Exception
+    public void testSoleDotInfoIsNoInfo() throws Exception
     {
         VCFRecord record = recordsOf(read(VALIDATOR_42 + "passed_meta_info.vcf")).get(0);
 
         Map<String, String> info = record.parseInfo();
 
-        assertEquals(Collections.singletonMap(".", null), info);
+        assertEquals(Collections.emptyMap(), info);
+        assertEquals(".", record.getInfo());
     }
 
     @Test
@@ -368,13 +362,11 @@ public class VCFReferenceValuesTest
     }
 
     /**
-     * KNOWN DEFECT, found with sv44.vcf: the line <code>##custom_header_field_containing_chr_seq=ATGCGAAAAAAATGT</code> is read without an error and does
-     * not stop the file, but the key of the header line is not kept in the comments of the parser, because the key pattern of the parser takes letters and
-     * digits only and the key has underscores. The parser keeps <code>##contig</code>. Widening the pattern changes the comments of files of VCF 4.1, so it
-     * is not made. When it is, expect the value to be there.
+     * Found with sv44.vcf: the line <code>##custom_header_field_containing_chr_seq=ATGCGAAAAAAATGT</code> has underscores in its key, and the key and its
+     * value are kept in the comments of the parser, next to <code>##contig</code>.
      */
     @Test
-    public void testCommentKeyWithUnderscoreIsDroppedKnownDefect() throws Exception
+    public void testCommentKeyWithUnderscoresIsKept() throws Exception
     {
         Path file = Paths.get(VCFReferenceValuesTest.class.getResource(SV44)
                                                           .toURI());
@@ -389,7 +381,7 @@ public class VCFReferenceValuesTest
 
             assertEquals(9, records);
             assertEquals(Arrays.asList("<ID=chrA,length=1000000>"), comments.get("contig"));
-            assertFalse(comments.containsKey("custom_header_field_containing_chr_seq"));
+            assertEquals(Arrays.asList("ATGCGAAAAAAATGT"), comments.get("custom_header_field_containing_chr_seq"));
         }
     }
 }

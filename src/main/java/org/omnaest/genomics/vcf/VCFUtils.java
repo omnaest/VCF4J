@@ -59,7 +59,6 @@ import java.util.stream.Stream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.FileWriterWithEncoding;
-import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.omnaest.genomics.vcf.components.GenomeApplicatorImpl;
 import org.omnaest.genomics.vcf.components.VCFParserManager;
@@ -265,11 +264,10 @@ public class VCFUtils
                 List<VCFRecord> records = Collections.unmodifiableList(recordsWithComments.getFirst()
                                                                                           .collect(Collectors.toList()));
 
-                // the same records grouped by chromosome: chromosomes in the order of their first record, the records of each in the order of the file
+                // the same records grouped by chromosome, by the key that the lookups by chromosome name use too: chromosomes in the order of their first record,
+                // the records of each in the order of the file
                 Map<String, List<VCFRecord>> chromosomeToRecords = records.stream()
-                                                                          .collect(Collectors.groupingBy(record -> RegExUtils.replaceAll(StringUtils.upperCase(record.getChromosome()),
-                                                                                                                                         "CHR",
-                                                                                                                                         ""),
+                                                                          .collect(Collectors.groupingBy(record -> GenomeApplicatorImpl.normalizeChromosome(record.getChromosome()),
                                                                                                          LinkedHashMap::new, Collectors.toList()));
                 Map<String, List<String>> comments = recordsWithComments.getSecond();
 
