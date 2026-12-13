@@ -84,7 +84,7 @@ public class VCFRecord
     private String               info;
     private String               format;
     private Map<String, String>  sampleFields;
-    private boolean              percentEncoded;
+    private VCFVersion           version;
 
     public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info, String format, Map<String, String> sampleFields)
     {
@@ -111,7 +111,20 @@ public class VCFRecord
     public VCFRecord(String chromosome, String position, String id, String reference, String alternativeAlleles, String quality, String filter, String info, String format, Map<String, String> sampleFields, VCFVersion version)
     {
         this(chromosome, position, id, reference, alternativeAlleles, quality, filter, info, format, sampleFields);
-        this.percentEncoded = version != null && version.isPercentEncoded();
+        this.version = version;
+    }
+
+    /**
+     * Returns the {@link VCFVersion} the record was read with, which is the version whose rules the parser applied to its file, or built with, which is the
+     * version given to the constructor. It is null for a record built without one.<br>
+     * <br>
+     * The writer, <code>VCFUtils.write(Stream)</code>, writes the file of the records under this version.
+     *
+     * @return the version of the record, or null for none
+     */
+    public VCFVersion getVersion()
+    {
+        return this.version;
     }
 
     public String getChromosome()
@@ -517,7 +530,7 @@ public class VCFRecord
 
     private String decode(String value)
     {
-        if (!this.percentEncoded || value == null)
+        if (this.version == null || !this.version.isPercentEncoded() || value == null)
         {
             return value;
         }
@@ -798,7 +811,7 @@ public class VCFRecord
     {
         return "VCFRecord [chromosome=" + this.chromosome + ", position=" + this.position + ", id=" + this.id + ", reference=" + this.reference
                + ", alternativeAlleles=" + this.alternativeAlleles + ", quality=" + this.quality + ", filter=" + this.filter + ", info=" + this.info
-               + ", format=" + this.format + ", sampleFields=" + this.sampleFields + "]";
+               + ", format=" + this.format + ", sampleFields=" + this.sampleFields + ", version=" + this.version + "]";
     }
 
     public boolean hasInfo(AdditionalInfo additionalInfo)
